@@ -1,0 +1,130 @@
+import * as THREE from 'three';
+
+export interface CityParams {
+  size: number; // grid size
+  blockWorldSize: number;
+  roadWidth: number;
+  parkProbability: number;
+  zoning: string[];
+  seed?: number;
+}
+
+// Deterministic RNG (LCG) based on seed (optional)
+function makeRng(seed = Date.now()) {
+  let s = seed % 2147483647;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+export interface GeneratedCityData {
+  rowNames: string[];
+  colNames: string[];
+  blocks: BlockData[]; // layout metadata (no meshes)
+  totalSpan: number;
+  originOffset: number;
+}
+
+export interface BlockData {
+  r: number;
+  c: number;
+  isPark: boolean;
+  zone: string;
+  buildings: { w: number; d: number; h: number; x: number; z: number }[]; // local coords
+}
+
+const STREET_SYLLABLES = ['Oak','Pine','Maple','Cedar','Elm','Ash','Birch','Willow','Lake','Hill','Sun','Stone','Clear','High','Low','Grand','River','Fox','Wolf','Eagle'];
+const STREET_SUFFIX = ['St','Ave','Rd','Blvd','Ln','Way'];
+
+export function generateCityData(p: CityParams): GeneratedCityData {
+  const rng = makeRng(p.seed);
+  const rowNames: string[] = [];
+  const colNames: string[] = [];
+  for (let i = 0; i < p.size + 1; i++) { // +1 for bordering roads
+    const rn = STREET_SYLLABLES[Math.floor(rng() * STREET_SYLLABLES.length)] + ' ' + STREET_SUFFIX[Math.floor(rng() * STREET_SUFFIX.length)];
+    const cn = STREET_SYLLABLES[Math.floor(rng() * STREET_SYLLABLES.length)] + ' ' + STREET_SUFFIX[Math.floor(rng() * STREET_SUFFIX.length)];
+    rowNames.push(rn);
+    colNames.push(cn);
+  }
+
+  const blocks: BlockData[] = [];
+  const totalSpan = p.size * p.blockWorldSize + (p.size + 1) * p.roadWidth;
+  const originOffset = -totalSpan / 2;
+
+  for (let r = 0; r < p.size; r++) {
+    for (let c = 0; c < p.size; c++) {
+      const isPark = rng() < p.parkProbability;
+      const zone = p.zoning[(r + c) % p.zoning.length];
+      let heightBase = 0.6;
+      if (zone === 'Commercial') heightBase = 1.2;
+      if (zone === 'Industrial') heightBase = 0.9;
+      const buildings = [] as BlockData['buildings'];
+      if (!isPark) {
+        const buildingCount = 1 + Math.floor(rng() * 3);
+        for (let b = 0; b < buildingCount; b++) {
+          const w = 0.4 + rng() * 0.5;
+          const d = 0.4 + rng() * 0.5;
+          const h = heightBase + rng() * 2.0;
+          const x = 0.1 + rng() * (p.blockWorldSize - w - 0.2);
+          const z = 0.1 + rng() * (p.blockWorldSize - d - 0.2);
+          buildings.push({ w, d, h, x, z });
+        }
+      }
+      blocks.push({ r, c, isPark, zone, buildings });
+    }
+  }
+
+  return { rowNames, colNames, blocks, totalSpan, originOffset };
+}
+
+// Build Three.js meshes from data (kept separate from data creation)
+export function buildCityMeshes(data: GeneratedCityData, p: CityParams) {
+  const { totalSpan, originOffset } = data;
+  const cityGroup = new THREE.Group();
+
+  const matRoad = new THREE.MeshStandardMaterial({ color: 0x2c2c2c });
+  const matPark = new THREE.MeshStandardMaterial({ color: 0x2f5d31 });
+  const buildingMats = [0x8899aa, 0xaabbd0, 0x889988, 0x665544].map(c => new THREE.MeshStandardMaterial({ color: c }));
+
+  // Roads horizontal
+  for (let r = 0; r <= p.size; r++) {
+    const z = originOffset + r * (p.blockWorldSize + p.roadWidth);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(totalSpan, p.roadWidth), matRoad);
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(0, 0.001, z);
+    cityGroup.add(road);
+  }
+  // Roads vertical
+  for (let c = 0; c <= p.size; c++) {
+    const x = originOffset + c * (p.blockWorldSize + p.roadWidth);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(p.roadWidth, totalSpan), matRoad);
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(x, 0.001, 0);
+    cityGroup.add(road);
+  }
+
+  // Blocks
+  let addressCounter = 1;
+  for (const block of data.blocks) {
+    const baseX = originOffset + p.roadWidth + block.c * (p.blockWorldSize + p.roadWidth);
+    const baseZ = originOffset + p.roadWidth + block.r * (p.blockWorldSize + p.roadWidth);
+    if (block.isPark) {
+      const park = new THREE.Mesh(new THREE.PlaneGeometry(p.blockWorldSize, p.blockWorldSize), matPark);
+      park.rotation.x = -Math.PI / 2;
+      park.position.set(baseX + p.blockWorldSize / 2, 0.0005, baseZ + p.blockWorldSize / 2);
+      cityGroup.add(park);
+      continue;
+    }
+    for (const b of block.buildings) {
+      const geom = new THREE.BoxGeometry(b.w, b.h, b.d);
+      const mat = buildingMats[Math.floor(Math.random() * buildingMats.length)]; // visual variance (non deterministic coloring)
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.set(baseX + b.x + b.w / 2, b.h / 2, baseZ + b.z + b.d / 2);
+      mesh.userData.address = `${data.rowNames[block.r]} & ${data.colNames[block.c]} #${addressCounter++}`;
+      cityGroup.add(mesh);
+    }
+  }
+
+  return cityGroup;
+}
