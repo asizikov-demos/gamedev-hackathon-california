@@ -59,17 +59,19 @@ function App() {
     const carGroup = createCar();
     scene.add(carGroup);
 
-    // --- City Generation (data -> meshes) -------------------------------
-    // Increased block size (1.5x) and road width (2x) for more spacious layout
-    const cityParams = { size: 50, blockWorldSize: 3, roadWidth: 1.2, parkProbability: 0.06, zoning: ['Residential','Commercial','Industrial'] };
-    const cityData = generateCityData(cityParams);
-    const cityGroup = buildCityMeshes(cityData, cityParams);
-    const gridSpacing = cityParams.blockWorldSize + cityParams.roadWidth;
+    // --- City Generation (from centralized game state) -----------------
+    const cityCfg = gameState.city;
+    if (!gameState.cityData) {
+      gameState.cityData = generateCityData(cityCfg as any);
+    }
+    const cityData = gameState.cityData!;
+    const cityGroup = buildCityMeshes(cityData, cityCfg as any);
+    const gridSpacing = cityCfg.blockWorldSize + cityCfg.roadWidth;
     scene.add(cityGroup);
 
     // --- Player spawn: place car in middle of city on a road intersection ---
     // Because an even-sized grid's geometric center may lie inside a block, choose the middle road index.
-    const centerIndex = Math.floor(cityParams.size / 2); // for size=50 -> 25
+    const centerIndex = Math.floor(cityCfg.size / 2); // center road index
     const centerCoord = cityData.originOffset + centerIndex * gridSpacing;
     gameState.player.position.x = centerCoord;
     gameState.player.position.z = centerCoord;
@@ -120,7 +122,7 @@ function App() {
       const plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
       const pt = new THREE.Vector3();
       raycaster.ray.intersectPlane(plane, pt);
-      const gridParams = { size: cityParams.size, spacing: gridSpacing, originOffset: cityData.originOffset };
+      const gridParams = { size: cityCfg.size, spacing: gridSpacing, originOffset: cityData.originOffset };
       const startGrid = worldToGrid(gameState.player.position.x, gameState.player.position.z, gridParams);
       const goalGrid = worldToGrid(pt.x, pt.z, gridParams);
       const nodes = aStarGrid(startGrid, goalGrid, gridParams);

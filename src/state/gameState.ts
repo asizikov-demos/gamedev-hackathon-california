@@ -1,3 +1,4 @@
+import { GeneratedCityData } from '../world/cityGeneration';
 // Centralized reactive-ish game state (no external lib yet)
 export interface PlayerState {
   position: { x: number; y: number; z: number };
@@ -20,8 +21,9 @@ export interface CityConfig {
   size: number; // grid size NxN
   blockWorldSize: number;
   roadWidth: number;
+  parkProbability: number;
+  zoning: string[];
 }
-
 export interface GameConfig {
   sessionDurationSec: number;
   maxActivePassengers: number;
@@ -45,12 +47,13 @@ export interface GameState {
   player: PlayerState;
   runtime: GameRuntimeState;
   path: PathState;
+  cityData?: GeneratedCityData; // immutable city layout generated externally
 }
 
 // Simple singleton-style state (can be replaced later with something more robust)
 export const gameState: GameState = {
   config: { sessionDurationSec: 300, maxActivePassengers: 5 },
-  city: { seed: Date.now(), size: 20, blockWorldSize: 2, roadWidth: 0.6 },
+  city: { seed: Date.now(), size: 50, blockWorldSize: 3, roadWidth: 1.2, parkProbability: 0.06, zoning: ['Residential','Commercial','Industrial'] },
   player: {
     position: { x: 0, y: 0, z: 0 },
     velocity: { x: 0, y: 0, z: 0 },
