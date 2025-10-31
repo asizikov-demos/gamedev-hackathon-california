@@ -24,7 +24,7 @@ export interface GeneratedCityData {
   blocks: BlockData[]; // layout metadata (no meshes)
   totalSpan: number;
   originOffset: number;
-}
+} // spacing between intersections = blockWorldSize + roadWidth
 
 export interface BlockData {
   r: number;

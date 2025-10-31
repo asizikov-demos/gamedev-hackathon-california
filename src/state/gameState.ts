@@ -36,11 +36,15 @@ export interface GameRuntimeState {
   activeRequests: PassengerRequest[];
 }
 
+export interface PathStateNode { x: number; z: number; }
+export interface PathState { nodes: PathStateNode[]; active: boolean; traversing: boolean; currentIndex: number; }
+
 export interface GameState {
   config: GameConfig;
   city: CityConfig;
   player: PlayerState;
   runtime: GameRuntimeState;
+  path: PathState;
 }
 
 // Simple singleton-style state (can be replaced later with something more robust)
@@ -62,6 +66,7 @@ export const gameState: GameState = {
     rating: 0,
     activeRequests: [],
   },
+  path: { nodes: [], active: false, traversing: false, currentIndex: 0 },
 };
 
 export type GameStateListener = (state: GameState) => void;
@@ -105,5 +110,29 @@ export function tick(dt: number) {
 
 export function addTravelDistance(d: number) {
   gameState.runtime.distanceTraveled += d;
+  emit();
+}
+
+export function setPlannedPath(nodes: PathStateNode[]) {
+  gameState.path.nodes = nodes;
+  gameState.path.active = nodes.length > 1;
+  gameState.path.traversing = false;
+  gameState.path.currentIndex = 0;
+  emit();
+}
+
+export function startPathTraversal() {
+  if (gameState.path.active && !gameState.path.traversing) {
+    gameState.path.traversing = true;
+    gameState.path.currentIndex = 0;
+    emit();
+  }
+}
+
+export function clearPath() {
+  gameState.path.nodes = [];
+  gameState.path.active = false;
+  gameState.path.traversing = false;
+  gameState.path.currentIndex = 0;
   emit();
 }
