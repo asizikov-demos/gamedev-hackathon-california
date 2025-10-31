@@ -17,7 +17,7 @@ function App() {
       0.1,
       100
     );
-    camera.position.set(4, 3, 6);
+    camera.position.set(15, 60, 25); // bird's-eye slightly off center
     camera.lookAt(0, 0, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -103,7 +103,7 @@ function App() {
     // Parameters
     const CITY_SIZE = 50; // 50 x 50 blocks
     const BLOCK_WORLD_SIZE = 2; // each block square (adjust for scale)
-    const ROAD_WIDTH = 0.3; // width of roads between blocks
+    const ROAD_WIDTH = 0.6; // width of roads between blocks (widened 2x)
     const PARK_PROB = 0.06; // probability a block becomes a park
     const ZONING = ['Residential', 'Commercial', 'Industrial'];
 
