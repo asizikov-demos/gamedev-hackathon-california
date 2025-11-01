@@ -114,11 +114,6 @@ function App() {
     // --- Debug visual helpers (temporary) ---
     const axes = new THREE.AxesHelper(10);
     scene.add(axes);
-    const gridHelper = new THREE.GridHelper(cityData.totalSpan + 10, cityCfg.size + 1, 0x00ff88, 0x008844);
-    (gridHelper as any).renderOrder = 1;
-    gridHelper.position.y = 0.1; // raised to avoid z-fighting
-    (gridHelper as any).material.depthWrite = false;
-    scene.add(gridHelper);
     const cityBounds = new THREE.Box3().setFromObject(cityGroup);
     const boxHelper = new THREE.Box3Helper(cityBounds, 0xffaa00);
     scene.add(boxHelper);

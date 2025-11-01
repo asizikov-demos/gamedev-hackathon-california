@@ -83,7 +83,7 @@ export function buildCityMeshes(data: GeneratedCityData, p: CityParams) {
   const { totalSpan, originOffset } = data;
   const cityGroup = new THREE.Group();
 
-  const matRoad = new THREE.MeshStandardMaterial({ color: 0x2c2c2c });
+  const matRoad = new THREE.MeshStandardMaterial({ color: 0xb0b0b0 });
   const matPark = new THREE.MeshStandardMaterial({ color: 0x2f5d31 });
   const buildingMats = [0x8899aa, 0xaabbd0, 0x889988, 0x665544].map(c => new THREE.MeshStandardMaterial({ color: c }));
 
