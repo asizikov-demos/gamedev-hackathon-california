@@ -1,4 +1,4 @@
-import { gameState, updatePlayer } from '../state/gameState';
+import { PlayerState } from '../state/gameState';
 
 const keyMap: Record<string, 'throttle' | 'reverse' | 'left' | 'right' | 'handbrake'> = {
   w: 'throttle', ArrowUp: 'throttle',
@@ -26,12 +26,17 @@ export function initInput() {
   };
 }
 
-export function inputSystem() {
+// Pure function: reads input state, returns updated player (or same if no change)
+export function inputSystem(player: PlayerState): PlayerState {
   const throttle = Number(pressed['throttle']) - Number(pressed['reverse']);
   const steer = Number(pressed['right']) - Number(pressed['left']);
   const handbrake = !!pressed['handbrake'];
-  const c = gameState.player.controls;
+  const c = player.controls;
   if (c.throttle !== throttle || c.steer !== steer || c.handbrake !== handbrake) {
-    updatePlayer({ controls: { throttle, steer, handbrake } });
+    return {
+      ...player,
+      controls: { throttle, steer, handbrake }
+    };
   }
+  return player;
 }

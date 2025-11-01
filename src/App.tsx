@@ -7,7 +7,7 @@ import { generateCityData, buildCityMeshes } from './world/cityGeneration';
 import { aStarGrid, worldToGrid } from './path/pathfinding';
 import { HUD } from './ui/HUD';
 import { debugInfo } from './state/debug';
-import { initInput } from './systems/inputSystem';
+import { initInput, inputSystem } from './systems/inputSystem';
 
 // Create initial game state (component-scoped, not singleton)
 function createInitialGameState(): GameState {
@@ -264,11 +264,13 @@ function App() {
 
       // Systems
       localGameState.runtime.timeElapsed += dt; // advance time (inline tick)
-      // NOTE: Systems still use singleton gameState internally - Phase 2 will fix this
-      // For now we sync state before/after system calls
+      
+      // Step 2.1: inputSystem is now pure - updates player controls
+      localGameState.player = inputSystem(localGameState.player);
+      
       if (!localGameState.path.traversing) {
-        // Manual control - systems will update the singleton, we'll sync back
-        // This is temporary until Phase 2
+        // Manual control - movementSystem still needs refactoring
+        // This is temporary until Step 2.2
       } else {
         // Path traversal
         const path = localGameState.path.nodes;
