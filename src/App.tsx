@@ -1,7 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import './App.css';
-import { GameState } from './state/gameState';
+import { GameState, addTravelDistance } from './state/gameState';
 import { createCar } from './entities/Car';
 import { HUD } from './ui/HUD';
 import { initInput, inputSystem } from './systems/inputSystem';
@@ -23,7 +23,8 @@ function createInitialGameState(): GameState {
       blockWorldSize: 3,
       roadWidth: 1.2,
       parkProbability: 0.06,
-      zoning: ['Residential', 'Commercial', 'Industrial']
+      zoning: ['Residential', 'Commercial', 'Industrial'],
+      metersPerBlock: 500
     },
     player: {
       position: { x: 0, y: 0, z: 0 },
@@ -113,12 +114,16 @@ function App() {
       gameState.player = inputSystem(gameState.player);
 
       // Movement or path traversal
+      // Scale distance: convert game units to real-world meters
+      const metersPerUnit = gameState.city.metersPerBlock / gameState.city.blockWorldSize;
+      
       if (!gameState.path.traversing) {
         const result = movementSystem(gameState.player, dt);
         gameState.player = result.player;
-        gameState.runtime.distanceTraveled += result.distanceTraveled;
+        addTravelDistance(result.distanceTraveled * metersPerUnit);
       } else {
-        pathTraversalSystem(gameState, dt, () => pathVisualizer.updatePathLine([]));
+        const pathDistance = pathTraversalSystem(gameState, dt, () => pathVisualizer.updatePathLine([]));
+        addTravelDistance(pathDistance * metersPerUnit);
       }
 
       // Sync Three.js objects with game state

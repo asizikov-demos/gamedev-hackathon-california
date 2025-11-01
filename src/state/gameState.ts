@@ -23,6 +23,7 @@ export interface CityConfig {
   roadWidth: number;
   parkProbability: number;
   zoning: string[];
+  metersPerBlock: number; // real-world meters per grid block
 }
 export interface GameConfig {
   sessionDurationSec: number;
@@ -53,7 +54,7 @@ export interface GameState {
 // Simple singleton-style state (can be replaced later with something more robust)
 export const gameState: GameState = {
   config: { sessionDurationSec: 300, maxActivePassengers: 5 },
-  city: { seed: Date.now(), size: 50, blockWorldSize: 3, roadWidth: 1.2, parkProbability: 0.06, zoning: ['Residential','Commercial','Industrial'] },
+  city: { seed: Date.now(), size: 50, blockWorldSize: 3, roadWidth: 1.2, parkProbability: 0.06, zoning: ['Residential','Commercial','Industrial'], metersPerBlock: 500 },
   player: {
     position: { x: 0, y: 0, z: 0 },
     velocity: { x: 0, y: 0, z: 0 },
