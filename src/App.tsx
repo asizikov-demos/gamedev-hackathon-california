@@ -65,7 +65,7 @@ function App() {
 
     // Car setup
     const carGroup = createCar();
-    carGroup.position.set(spawnPosition.x, 0.6, spawnPosition.z);
+    carGroup.position.set(spawnPosition.x, 0.3, spawnPosition.z);
     scene.add(carGroup);
 
     // Camera setup
@@ -127,7 +127,7 @@ function App() {
       }
 
       // Sync Three.js objects with game state
-      carGroup.position.set(gameState.player.position.x, 0.6, gameState.player.position.z);
+      carGroup.position.set(gameState.player.position.x, 0.3, gameState.player.position.z);
       carGroup.rotation.y = gameState.player.heading;
 
       // Camera control

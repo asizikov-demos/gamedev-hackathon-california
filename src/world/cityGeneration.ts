@@ -105,22 +105,29 @@ export function buildCityMeshes(data: GeneratedCityData, p: CityParams) {
   }
 
   // Blocks
+  const blockHeight = 0.05;
+  const blockElevation = 0.025;
   let addressCounter = 1;
   for (const block of data.blocks) {
-    const baseX = originOffset + p.roadWidth + block.c * (p.blockWorldSize + p.roadWidth);
-    const baseZ = originOffset + p.roadWidth + block.r * (p.blockWorldSize + p.roadWidth);
+    const baseX = originOffset + p.roadWidth / 2 + block.c * (p.blockWorldSize + p.roadWidth);
+    const baseZ = originOffset + p.roadWidth / 2 + block.r * (p.blockWorldSize + p.roadWidth);
+    
+    // Create block base as a parallelepiped (box) elevated above road
+    const blockBase = new THREE.Mesh(
+      new THREE.BoxGeometry(p.blockWorldSize, blockHeight, p.blockWorldSize),
+      block.isPark ? matPark : new THREE.MeshStandardMaterial({ color: 0x666666 })
+    );
+    blockBase.position.set(baseX + p.blockWorldSize / 2, blockElevation, baseZ + p.blockWorldSize / 2);
+    cityGroup.add(blockBase);
+    
     if (block.isPark) {
-      const park = new THREE.Mesh(new THREE.PlaneGeometry(p.blockWorldSize, p.blockWorldSize), matPark);
-      park.rotation.x = -Math.PI / 2;
-      park.position.set(baseX + p.blockWorldSize / 2, 0.0005, baseZ + p.blockWorldSize / 2);
-      cityGroup.add(park);
       continue;
     }
     for (const b of block.buildings) {
       const geom = new THREE.BoxGeometry(b.w, b.h, b.d);
       const mat = buildingMats[Math.floor(Math.random() * buildingMats.length)]; // visual variance (non deterministic coloring)
       const mesh = new THREE.Mesh(geom, mat);
-      mesh.position.set(baseX + b.x + b.w / 2, b.h / 2, baseZ + b.z + b.d / 2);
+      mesh.position.set(baseX + b.x + b.w / 2, blockHeight + b.h / 2, baseZ + b.z + b.d / 2);
       mesh.userData.address = `${data.rowNames[block.r]} & ${data.colNames[block.c]} #${addressCounter++}`;
       cityGroup.add(mesh);
     }
