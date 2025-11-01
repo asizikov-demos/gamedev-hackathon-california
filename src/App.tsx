@@ -349,8 +349,6 @@ function App() {
         CAM_HEIGHT,
         localGameState.player.position.z
       );
-      // Apply debug rotations
-      const r = (window as any)._dbgCamRef; if (r) { camera.rotation.order='XYZ'; camera.rotation.x = r.rotX; camera.rotation.y = r.rotY; camera.rotation.z = r.rotZ; }
       camera.lookAt(carGroup.position.x, 5, carGroup.position.z); // tilt for visibility
       
       // Update debug info (single place per frame)
@@ -390,27 +388,10 @@ function App() {
     };
   }, []);
 
-  const handleStartClick = () => {
-    const localGameState = gameStateRef.current;
-    if (localGameState.path.active && !localGameState.path.traversing) {
-      localGameState.path.traversing = true;
-      localGameState.path.currentIndex = 0;
-    }
-  };
-  const camRef = (window as any)._dbgCamRef = (window as any)._dbgCamRef || { rotX:0, rotY:0, rotZ:0 };
-  const rotate90X = () => { camRef.rotX = (camRef.rotX + Math.PI/2) % (Math.PI*2); };
-  const rotate90Y = () => { camRef.rotY = (camRef.rotY + Math.PI/2) % (Math.PI*2); };
-  const rotate90Z = () => { camRef.rotZ = (camRef.rotZ + Math.PI/2) % (Math.PI*2); };
   return (
     <div style={{ width: '100vw', height: '100vh', overflow: 'hidden', position: 'relative' }} title="RoboTaxi Operator">
       <div ref={mountRef} style={{ width: '100%', height: '100%' }} />
       <HUD />
-      <div style={{ position:'absolute', right:16, bottom:16, display:'flex', gap:8 }}>
-        <button onClick={handleStartClick} style={{ padding:'10px 18px', background:'#00aa55', color:'#fff', border:'none', borderRadius:6, cursor:'pointer', fontWeight:600 }}>Drive Path</button>
-        <button onClick={() => rotate90X()} style={{ padding:'10px 12px', background:'#2244aa', color:'#fff', border:'none', borderRadius:6, cursor:'pointer', fontWeight:600 }}>Rot X 90°</button>
-        <button onClick={() => rotate90Y()} style={{ padding:'10px 12px', background:'#aa4422', color:'#fff', border:'none', borderRadius:6, cursor:'pointer', fontWeight:600 }}>Rot Y 90°</button>
-        <button onClick={() => rotate90Z()} style={{ padding:'10px 12px', background:'#22aa44', color:'#fff', border:'none', borderRadius:6, cursor:'pointer', fontWeight:600 }}>Rot Z 90°</button>
-      </div>
     </div>
   );
 }
