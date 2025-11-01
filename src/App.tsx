@@ -239,12 +239,6 @@ function App() {
       if (camVelocity.lengthSq() > 0) {
         camVelocity.normalize().multiplyScalar(speed * dt);
         camera.position.add(camVelocity);
-        // Update debug info after panning
-        debugInfo.camera.x = camera.position.x;
-        debugInfo.camera.y = camera.position.y;
-        debugInfo.camera.z = camera.position.z;
-        debugInfo.camera.yaw = camera.rotation.y;
-        debugInfo.camera.pitch = camera.rotation.x;
         camera.lookAt(0,5,0); // tilt
       }
 
@@ -301,53 +295,22 @@ function App() {
       );
       // Apply debug rotations
       const r = (window as any)._dbgCamRef; if (r) { camera.rotation.order='XYZ'; camera.rotation.x = r.rotX; camera.rotation.y = r.rotY; camera.rotation.z = r.rotZ; }
-      // Update debug info before lookAt
-      debugInfo.camera.x = camera.position.x;
-      debugInfo.camera.y = camera.position.y;
-      debugInfo.camera.z = camera.position.z;
-      debugInfo.camera.yaw = camera.rotation.y;
-      debugInfo.camera.pitch = camera.rotation.x;
-      debugInfo.player.x = carGroup.position.x;
-      debugInfo.player.y = carGroup.position.y;
-      debugInfo.player.z = carGroup.position.z;
-      debugInfo.timestamp = Date.now();
-      // Update debug info
-      debugInfo.camera.x = camera.position.x;
-      debugInfo.camera.y = camera.position.y;
-      debugInfo.camera.z = camera.position.z;
-      debugInfo.camera.yaw = camera.rotation.y;
-      debugInfo.camera.pitch = camera.rotation.x;
-      debugInfo.player.x = carGroup.position.x;
-      debugInfo.player.y = carGroup.position.y;
-      debugInfo.player.z = carGroup.position.z;
-      debugInfo.timestamp = Date.now();
-      // Update debug info
-      debugInfo.camera.x = camera.position.x;
-      debugInfo.camera.y = camera.position.y;
-      debugInfo.camera.z = camera.position.z;
-      debugInfo.camera.yaw = camera.rotation.y;
-      debugInfo.camera.pitch = camera.rotation.x;
-      debugInfo.player.x = carGroup.position.x;
-      debugInfo.player.y = carGroup.position.y;
-      debugInfo.player.z = carGroup.position.z;
-      debugInfo.timestamp = Date.now();
       camera.lookAt(carGroup.position.x, 5, carGroup.position.z); // tilt for visibility
+      
+      // Update debug info (single place per frame)
+      debugInfo.camera.x = camera.position.x;
+      debugInfo.camera.y = camera.position.y;
+      debugInfo.camera.z = camera.position.z;
+      debugInfo.camera.yaw = camera.rotation.y;
+      debugInfo.camera.pitch = camera.rotation.x;
+      debugInfo.player.x = carGroup.position.x;
+      debugInfo.player.y = carGroup.position.y;
+      debugInfo.player.z = carGroup.position.z;
+      debugInfo.timestamp = Date.now();
       // Pulse center marker
       if (centerMarker) centerMarker.scale.setScalar(1 + 0.3 * Math.sin(t * 2));
 
       renderer.render(scene, camera);
-      if ((frameId % 240)===0) {
-        console.log('[DBG render] cam', camera.position.toArray(), 'rot', [camera.rotation.x,camera.rotation.y,camera.rotation.z], 'sceneChildren', scene.children.length);
-        if (isNaN(camera.position.x) || isNaN(camera.position.z)) console.warn('[WARN cam NaN]', camera.position);
-        if (isNaN(carGroup.position.x) || isNaN(carGroup.position.z)) console.warn('[WARN car NaN]', carGroup.position);
-        if (!scene.__loggedOnce) {
-          scene.__loggedOnce = true;
-          scene.children.forEach((c: any, i: number)=>{
-            if (c.position && c.position.x!==undefined)
-              console.log('[DBG child]', i, c.type, 'pos', c.position.x.toFixed(2), c.position.y.toFixed(2), c.position.z.toFixed(2));
-          });
-        }
-      }
       frameId = requestAnimationFrame(animate);
     };
     animate();
@@ -355,8 +318,6 @@ function App() {
     return () => {
       // Step 1.3: Clear cityData on unmount
       localGameState.cityData = undefined;
-      console.log('[DBG cleanup] Cleared cityData');
-      
       cancelAnimationFrame(frameId);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('keydown', handleKey);
