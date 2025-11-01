@@ -41,6 +41,7 @@ export function setupGround(scene: THREE.Scene): void {
     new THREE.MeshStandardMaterial({ color: 0x202830 })
   );
   ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.5; // Lowered to prevent z-fighting with roads
   ground.receiveShadow = true;
   scene.add(ground);
 }
