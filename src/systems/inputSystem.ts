@@ -28,8 +28,8 @@ export function initInput() {
 
 // Pure function: reads input state, returns updated player (or same if no change)
 export function inputSystem(player: PlayerState): PlayerState {
-  const throttle = Number(pressed['throttle']) - Number(pressed['reverse']);
-  const steer = Number(pressed['right']) - Number(pressed['left']);
+  const throttle = (pressed['throttle'] ? 1 : 0) - (pressed['reverse'] ? 1 : 0);
+  const steer = (pressed['right'] ? 1 : 0) - (pressed['left'] ? 1 : 0);
   const handbrake = !!pressed['handbrake'];
   const c = player.controls;
   if (c.throttle !== throttle || c.steer !== steer || c.handbrake !== handbrake) {

@@ -8,6 +8,7 @@ import { aStarGrid, worldToGrid } from './path/pathfinding';
 import { HUD } from './ui/HUD';
 import { debugInfo } from './state/debug';
 import { initInput, inputSystem } from './systems/inputSystem';
+import { movementSystem } from './systems/movementSystem';
 
 // Create initial game state (component-scoped, not singleton)
 function createInitialGameState(): GameState {
@@ -140,6 +141,7 @@ function App() {
     }
     localGameState.player.position.x = centerCoord;
     localGameState.player.position.z = centerCoord;
+    console.log('[DBG after setting player pos]', localGameState.player.position);
     carGroup.position.x = centerCoord;
     carGroup.position.z = centerCoord;
     carGroup.position.y = 0.6; // ensure car is at ground level
@@ -226,16 +228,14 @@ function App() {
     const animate = () => {
       if (!renderer) { console.log('[DBG animate skipped: renderer missing]'); return; }
       if ((clock.elapsedTime % 5) < 0.016) console.log('[DBG animate tick]', clock.elapsedTime.toFixed(2));
+      if (clock.elapsedTime < 0.1) {
+        console.log('[DBG early frame player]', {
+          x: localGameState.player.position.x,
+          z: localGameState.player.position.z,
+          t: clock.elapsedTime
+        });
+      }
       const dt = clock.getDelta();
-      if (!Number.isFinite(localGameState.player.position.x) || !Number.isFinite(localGameState.player.position.z)) {
-        console.error('[ERR early player NaN reset]', localGameState.player.position);
-        localGameState.player.position.x = 0; localGameState.player.position.z = 0;
-        carGroup.position.x = 0; carGroup.position.z = 0;
-      }
-      if (!Number.isFinite(camera.position.x) || !Number.isFinite(camera.position.z)) {
-        console.error('[ERR early cam NaN reset]', camera.position);
-        camera.position.set(0, camera.position.y || 25, 0);
-      }
       const t = clock.elapsedTime;
       // Temporary idle animation removed; sync car with state
       carGroup.position.y = 0.6; // fixed ride height
@@ -266,11 +266,46 @@ function App() {
       localGameState.runtime.timeElapsed += dt; // advance time (inline tick)
       
       // Step 2.1: inputSystem is now pure - updates player controls
+      if (clock.elapsedTime < 0.01) {
+        console.log('[DBG before inputSystem]', {
+          x: localGameState.player.position.x,
+          z: localGameState.player.position.z
+        });
+      }
       localGameState.player = inputSystem(localGameState.player);
+      if (clock.elapsedTime < 0.01) {
+        console.log('[DBG after inputSystem]', {
+          x: localGameState.player.position.x,
+          z: localGameState.player.position.z
+        });
+      }
       
       if (!localGameState.path.traversing) {
-        // Manual control - movementSystem still needs refactoring
-        // This is temporary until Step 2.2
+        // Step 2.2: movementSystem is now pure - returns new state + distance
+        if (clock.elapsedTime < 0.01) {
+          console.log('[DBG before movementSystem]', {
+            x: localGameState.player.position.x,
+            z: localGameState.player.position.z,
+            vx: localGameState.player.velocity.x,
+            vz: localGameState.player.velocity.z,
+            heading: localGameState.player.heading,
+            dt: dt
+          });
+        }
+        if (clock.elapsedTime < 0.01) {
+          console.log('[DBG dt value]', dt);
+        }
+        const result = movementSystem(localGameState.player, dt);
+        if (clock.elapsedTime < 0.01) {
+          console.log('[DBG after movementSystem]', {
+            x: result.player.position.x,
+            z: result.player.position.z,
+            vx: result.player.velocity.x,
+            vz: result.player.velocity.z
+          });
+        }
+        localGameState.player = result.player;
+        localGameState.runtime.distanceTraveled += result.distanceTraveled;
       } else {
         // Path traversal
         const path = localGameState.path.nodes;
@@ -295,19 +330,30 @@ function App() {
           localGameState.path.traversing = false;
         }
       }
-      carGroup.position.x = localGameState.player.position.x;
-      if (!Number.isFinite(carGroup.position.x) || !Number.isFinite(carGroup.position.z)) {
-        console.error('[ERR carGroup NaN after movement reset]', carGroup.position);
-        carGroup.position.x = 0; carGroup.position.z = 0; localGameState.player.position.x = 0; localGameState.player.position.z = 0;
+      
+      if (clock.elapsedTime < 0.1) {
+        console.log('[DBG after systems]', {
+          x: localGameState.player.position.x,
+          z: localGameState.player.position.z,
+          traversing: localGameState.path.traversing
+        });
       }
-      // Removed noisy player log
-      carGroup.position.z = localGameState.player.position.z;
+      
+      // Step 2.3: Single sync point - state → Three.js (read-only)
+      carGroup.position.set(
+        localGameState.player.position.x,
+        0.6, // Fixed ride height (player.position.y not used for vertical)
+        localGameState.player.position.z
+      );
       carGroup.rotation.y = localGameState.player.heading;
+      
       // Camera follow (positioned directly above the player looking straight down)
       const CAM_HEIGHT = 25;
-      camera.position.x = carGroup.position.x;
-      camera.position.z = carGroup.position.z;
-      camera.position.y = CAM_HEIGHT;
+      camera.position.set(
+        localGameState.player.position.x,
+        CAM_HEIGHT,
+        localGameState.player.position.z
+      );
       // Apply debug rotations
       const r = (window as any)._dbgCamRef; if (r) { camera.rotation.order='XYZ'; camera.rotation.x = r.rotX; camera.rotation.y = r.rotY; camera.rotation.z = r.rotZ; }
       // Update debug info before lookAt

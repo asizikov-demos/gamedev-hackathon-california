@@ -1,51 +1,81 @@
-import { gameState, updatePlayer, addTravelDistance } from '../state/gameState';
+import { PlayerState } from '../state/gameState';
 
-export function movementSystem(dt: number) {
-  const sanitize = (v: number) => (Number.isFinite(v) ? v : 0);
-  const p = gameState.player;
-  p.position.x = sanitize(p.position.x);
-  p.position.y = sanitize(p.position.y);
-  p.position.z = sanitize(p.position.z);
-  p.velocity.x = sanitize(p.velocity.x);
-  p.velocity.y = sanitize(p.velocity.y);
-  p.velocity.z = sanitize(p.velocity.z);
-  p.heading = sanitize(p.heading);
-  if (!Number.isFinite(p.heading)) { console.error('[ERR heading NaN reset]'); p.heading = 0; }
-  if (!Number.isFinite(p.velocity.x) || !Number.isFinite(p.velocity.z)) { console.error('[ERR velocity NaN reset]', p.velocity); p.velocity.x = 0; p.velocity.z = 0; }
-  const { throttle, steer, handbrake } = p.controls;
+// Pure function: takes player state, returns new state + distance traveled
+export function movementSystem(player: PlayerState, dt: number): { player: PlayerState; distanceTraveled: number } {
+  // Debug first call
+  if (dt === 0) {
+    console.log('[movementSystem START]', {
+      vx: player.velocity.x,
+      vz: player.velocity.z,
+      px: player.position.x,
+      pz: player.position.z,
+      velocity: player.velocity,
+      position: player.position
+    });
+  }
+  
+  const { throttle, steer, handbrake } = player.controls;
   const ACCEL = 8;
   const MAX_SPEED = 15;
   const TURN_RATE = 2.2;
   const DRAG = 1.5;
   const HBRAKE = 5;
 
+  // Work with local copies to avoid mutations
+  let velocityX = player.velocity.x;
+  let velocityZ = player.velocity.z;
+  let heading = player.heading;
+
+  if (dt === 0) {
+    console.log('[movementSystem after copy]', { velocityX, velocityZ, heading });
+    console.log('[controls]', { throttle, steer, handbrake });
+  }
+
   const forwardAcc = throttle * ACCEL;
-  if ((Math.random()<0.0005)) console.log('[DBG move pre]', {heading:p.heading, vel:{...p.velocity}, throttle, steer});
-  p.velocity.x += Math.sin(p.heading) * forwardAcc * dt;
-  p.velocity.z += Math.cos(p.heading) * forwardAcc * dt;
+  if (dt === 0) console.log('[forwardAcc]', { forwardAcc, throttle, ACCEL, heading, sinHeading: Math.sin(heading), cosHeading: Math.cos(heading) });
+  velocityX += Math.sin(heading) * forwardAcc * dt;
+  velocityZ += Math.cos(heading) * forwardAcc * dt;
+  if (dt === 0) console.log('[after forward]', { velocityX, velocityZ });
 
   const drag = DRAG + (handbrake ? HBRAKE : 0);
-  p.velocity.x -= p.velocity.x * drag * dt;
-  p.velocity.z -= p.velocity.z * drag * dt;
+  velocityX -= velocityX * drag * dt;
+  velocityZ -= velocityZ * drag * dt;
+  if (dt === 0) console.log('[after drag]', { velocityX, velocityZ, drag });
 
-  let speed = Math.hypot(p.velocity.x, p.velocity.z);
+  let speed = Math.hypot(velocityX, velocityZ);
+  if (dt === 0) console.log('[after hypot]', { speed, velocityX, velocityZ });
   if (speed > MAX_SPEED) {
     const k = MAX_SPEED / speed;
-    p.velocity.x *= k; p.velocity.z *= k; speed = MAX_SPEED;
+    velocityX *= k;
+    velocityZ *= k;
+    speed = MAX_SPEED;
   }
 
   const steerFactor = Math.min(1, speed / (MAX_SPEED * 0.6));
-  p.heading += steer * TURN_RATE * (0.3 + 0.7 * steerFactor) * dt;
+  heading += steer * TURN_RATE * (0.3 + 0.7 * steerFactor) * dt;
+  if (dt === 0) console.log('[after steer]', { heading, steerFactor, velocityX, velocityZ });
 
-  const prevX = p.position.x;
-  const prevZ = p.position.z;
-  p.position.x += p.velocity.x * dt;
-  p.position.z += p.velocity.z * dt;
-  const dx = p.position.x - prevX;
-  const dz = p.position.z - prevZ;
-  const dist = Math.hypot(dx, dz);
-  if (dist > 0) addTravelDistance(dist);
+  const prevX = player.position.x;
+  const prevZ = player.position.z;
+  const newX = prevX + velocityX * dt;
+  const newZ = prevZ + velocityZ * dt;
+  
+  // Debug first call
+  if (!Number.isFinite(newX) || !Number.isFinite(newZ)) {
+    console.error('[movementSystem NaN]', { prevX, prevZ, velocityX, velocityZ, dt, newX, newZ });
+  }
+  
+  const dx = newX - prevX;
+  const dz = newZ - prevZ;
+  const distanceTraveled = Math.hypot(dx, dz);
 
-  if (!Number.isFinite(p.position.x) || !Number.isFinite(p.position.z)) { console.error('[ERR position NaN after integration]', p.position); p.position.x=0; p.position.z=0; }
-  updatePlayer({ position: { ...p.position }, velocity: { ...p.velocity }, heading: p.heading });
+  return {
+    player: {
+      ...player,
+      position: { ...player.position, x: newX, z: newZ },
+      velocity: { ...player.velocity, x: velocityX, z: velocityZ },
+      heading,
+    },
+    distanceTraveled,
+  };
 }
