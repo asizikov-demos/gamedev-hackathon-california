@@ -78,10 +78,34 @@ export function generateCityData(p: CityParams): GeneratedCityData {
   return { rowNames, colNames, blocks, totalSpan, originOffset };
 }
 
+// Create a tree model with brown trunk and green sphere leaves
+function createTree(scale: number = 1.0): THREE.Group {
+  const tree = new THREE.Group();
+  
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4423 });
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05 * scale, 0.08 * scale, 0.4 * scale, 8),
+    trunkMat
+  );
+  trunk.position.y = 0.2 * scale;
+  tree.add(trunk);
+  
+  const leavesMat = new THREE.MeshStandardMaterial({ color: 0x228b22 });
+  const leaves = new THREE.Mesh(
+    new THREE.SphereGeometry(0.2 * scale, 8, 8),
+    leavesMat
+  );
+  leaves.position.y = 0.45 * scale;
+  tree.add(leaves);
+  
+  return tree;
+}
+
 // Build Three.js meshes from data (kept separate from data creation)
 export function buildCityMeshes(data: GeneratedCityData, p: CityParams) {
   const { totalSpan, originOffset } = data;
   const cityGroup = new THREE.Group();
+  const rng = makeRng(p.seed);
 
   const matRoad = new THREE.MeshStandardMaterial({ color: 0xb0b0b0 });
   const matPark = new THREE.MeshStandardMaterial({ color: 0x2f5d31 });
@@ -121,6 +145,15 @@ export function buildCityMeshes(data: GeneratedCityData, p: CityParams) {
     cityGroup.add(blockBase);
     
     if (block.isPark) {
+      const treeCount = 5 + Math.floor(rng() * 6); // 5-10 trees
+      for (let t = 0; t < treeCount; t++) {
+        const scale = 0.8 + rng() * 0.6; // scale between 0.8 and 1.4
+        const tree = createTree(scale);
+        const treeX = baseX + 0.2 + rng() * (p.blockWorldSize - 0.4);
+        const treeZ = baseZ + 0.2 + rng() * (p.blockWorldSize - 0.4);
+        tree.position.set(treeX, blockHeight, treeZ);
+        cityGroup.add(tree);
+      }
       continue;
     }
     for (const b of block.buildings) {
