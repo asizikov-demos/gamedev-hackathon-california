@@ -50,8 +50,6 @@ function App() {
     const mount = mountRef.current!;
 
     const scene = new THREE.Scene();
-    console.log('[DBG mount effect run]');
-    console.log('[DBG init] scene created at', new Date().toISOString());
     scene.background = new THREE.Color(0x101820);
     // Debug center marker placeholder variable
     let centerMarker: any = null; // fallback 'any' due to minimal three-shim typings
@@ -102,7 +100,7 @@ function App() {
     const cityCfg = localGameState.city;
     if (!localGameState.cityData) {
       localGameState.cityData = generateCityData(cityCfg as any);
-      console.log('[DBG] Generated new cityData, originOffset=', localGameState.cityData.originOffset);
+
     }
     const cityData = localGameState.cityData!;
     const cityGroup = buildCityMeshes(cityData, cityCfg as any);
@@ -141,14 +139,11 @@ function App() {
     }
     localGameState.player.position.x = centerCoord;
     localGameState.player.position.z = centerCoord;
-    console.log('[DBG after setting player pos]', localGameState.player.position);
     carGroup.position.x = centerCoord;
     carGroup.position.z = centerCoord;
     carGroup.position.y = 0.6; // ensure car is at ground level
     // Set initial camera above car
     camera.position.set(centerCoord, 25, centerCoord);
-    console.log('[DBG camera initial pos]', camera.position);
-    console.log('[DBG spawn] camera set', camera.position.toArray(), 'centerCoord', centerCoord);
     camera.lookAt(centerCoord, 5, centerCoord); // slight tilt to reveal grid
     debugInfo.camera.x = camera.position.x;
     debugInfo.camera.y = camera.position.y;
@@ -226,15 +221,7 @@ function App() {
     let frameId: number;
     const clock = new THREE.Clock();
     const animate = () => {
-      if (!renderer) { console.log('[DBG animate skipped: renderer missing]'); return; }
-      if ((clock.elapsedTime % 5) < 0.016) console.log('[DBG animate tick]', clock.elapsedTime.toFixed(2));
-      if (clock.elapsedTime < 0.1) {
-        console.log('[DBG early frame player]', {
-          x: localGameState.player.position.x,
-          z: localGameState.player.position.z,
-          t: clock.elapsedTime
-        });
-      }
+      if (!renderer) return;
       const dt = clock.getDelta();
       const t = clock.elapsedTime;
       // Temporary idle animation removed; sync car with state
@@ -250,7 +237,6 @@ function App() {
       if (keyState['ArrowUp']) camVelocity.z -= 1;
       if (keyState['ArrowDown']) camVelocity.z += 1;
       if (camVelocity.lengthSq() > 0) {
-        console.log('[DBG cam pan]', camVelocity.toArray());
         camVelocity.normalize().multiplyScalar(speed * dt);
         camera.position.add(camVelocity);
         // Update debug info after panning
@@ -266,44 +252,11 @@ function App() {
       localGameState.runtime.timeElapsed += dt; // advance time (inline tick)
       
       // Step 2.1: inputSystem is now pure - updates player controls
-      if (clock.elapsedTime < 0.01) {
-        console.log('[DBG before inputSystem]', {
-          x: localGameState.player.position.x,
-          z: localGameState.player.position.z
-        });
-      }
       localGameState.player = inputSystem(localGameState.player);
-      if (clock.elapsedTime < 0.01) {
-        console.log('[DBG after inputSystem]', {
-          x: localGameState.player.position.x,
-          z: localGameState.player.position.z
-        });
-      }
       
       if (!localGameState.path.traversing) {
         // Step 2.2: movementSystem is now pure - returns new state + distance
-        if (clock.elapsedTime < 0.01) {
-          console.log('[DBG before movementSystem]', {
-            x: localGameState.player.position.x,
-            z: localGameState.player.position.z,
-            vx: localGameState.player.velocity.x,
-            vz: localGameState.player.velocity.z,
-            heading: localGameState.player.heading,
-            dt: dt
-          });
-        }
-        if (clock.elapsedTime < 0.01) {
-          console.log('[DBG dt value]', dt);
-        }
         const result = movementSystem(localGameState.player, dt);
-        if (clock.elapsedTime < 0.01) {
-          console.log('[DBG after movementSystem]', {
-            x: result.player.position.x,
-            z: result.player.position.z,
-            vx: result.player.velocity.x,
-            vz: result.player.velocity.z
-          });
-        }
         localGameState.player = result.player;
         localGameState.runtime.distanceTraveled += result.distanceTraveled;
       } else {
@@ -329,14 +282,6 @@ function App() {
         } else {
           localGameState.path.traversing = false;
         }
-      }
-      
-      if (clock.elapsedTime < 0.1) {
-        console.log('[DBG after systems]', {
-          x: localGameState.player.position.x,
-          z: localGameState.player.position.z,
-          traversing: localGameState.path.traversing
-        });
       }
       
       // Step 2.3: Single sync point - state → Three.js (read-only)
@@ -431,9 +376,9 @@ function App() {
     }
   };
   const camRef = (window as any)._dbgCamRef = (window as any)._dbgCamRef || { rotX:0, rotY:0, rotZ:0 };
-  const rotate90X = () => { camRef.rotX = (camRef.rotX + Math.PI/2) % (Math.PI*2); console.log('[DBG rotate X]', camRef, 'camera?', debugInfo.camera); };
-  const rotate90Y = () => { camRef.rotY = (camRef.rotY + Math.PI/2) % (Math.PI*2); console.log('[DBG rotate Y]', camRef, 'camera?', debugInfo.camera); };
-  const rotate90Z = () => { camRef.rotZ = (camRef.rotZ + Math.PI/2) % (Math.PI*2); console.log('[DBG rotate Z]', camRef, 'camera?', debugInfo.camera); };
+  const rotate90X = () => { camRef.rotX = (camRef.rotX + Math.PI/2) % (Math.PI*2); };
+  const rotate90Y = () => { camRef.rotY = (camRef.rotY + Math.PI/2) % (Math.PI*2); };
+  const rotate90Z = () => { camRef.rotZ = (camRef.rotZ + Math.PI/2) % (Math.PI*2); };
   return (
     <div style={{ width: '100vw', height: '100vh', overflow: 'hidden', position: 'relative' }} title="RoboTaxi Operator">
       <div ref={mountRef} style={{ width: '100%', height: '100%' }} />
