@@ -167,23 +167,62 @@ function App() {
     // Initialize input system (static import)
     const disposeInput = initInput(); // use top-level import (avoid duplicate require)
 
-    // Path visualization line
-    const pathMaterial = new THREE.LineBasicMaterial({ color: 0x00ff55 });
+    // Path visualization line with glow effect
+    const pathMaterial = new THREE.LineBasicMaterial({ color: 0x00ff55, linewidth: 5 });
     let pathLine: any = null;
+    let pathGlow: any = null;
+    let destinationSphere: any = null;
+    
     function updatePathLine() {
       if (pathLine) { scene.remove(pathLine); pathLine.geometry.dispose(); }
-      if (!localGameState.path.nodes.length) { pathLine = null; return; }
+      if (pathGlow) { scene.remove(pathGlow); pathGlow.geometry.dispose(); }
+      if (destinationSphere) { scene.remove(destinationSphere); destinationSphere.geometry.dispose(); destinationSphere.material.dispose(); }
+      
+      if (!localGameState.path.nodes.length) { 
+        pathLine = null; 
+        pathGlow = null; 
+        destinationSphere = null;
+        return; 
+      }
+      
       const geom = new THREE.BufferGeometry();
       const verts = new Float32Array(localGameState.path.nodes.length * 3);
       localGameState.path.nodes.forEach((n,i)=>{ verts[i*3]=n.x; verts[i*3+1]=0.05; verts[i*3+2]=n.z; });
       geom.setAttribute('position', new THREE.BufferAttribute(verts,3));
+      
+      // Main path line
       pathLine = new THREE.Line(geom, pathMaterial);
       scene.add(pathLine);
+      
+      // Glow effect using a thicker, semi-transparent line
+      const glowGeom = geom.clone();
+      const glowMaterial = new THREE.LineBasicMaterial({ 
+        color: 0x00ff55, 
+        linewidth: 10,
+        transparent: true, 
+        opacity: 0.3 
+      });
+      pathGlow = new THREE.Line(glowGeom, glowMaterial);
+      scene.add(pathGlow);
+      
+      // Destination sphere at end of path
+      const lastNode = localGameState.path.nodes[localGameState.path.nodes.length - 1];
+      const sphereGeom = new THREE.SphereGeometry(0.5, 16, 16);
+      const sphereMaterial = new THREE.MeshBasicMaterial({ 
+        color: 0x00ff55,
+        transparent: true,
+        opacity: 0.8
+      });
+      destinationSphere = new THREE.Mesh(sphereGeom, sphereMaterial);
+      destinationSphere.position.set(lastNode.x, 0.5, lastNode.z);
+      scene.add(destinationSphere);
     }
 
     // Mouse click for path planning
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
+    let lastClickPosition: { x: number, z: number } | null = null;
+    
     // Local path management functions
     const setPlannedPath = (nodes: PathStateNode[]) => {
       localGameState.path.nodes = nodes;
@@ -200,13 +239,30 @@ function App() {
       const plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
       const pt = new THREE.Vector3();
       raycaster.ray.intersectPlane(plane, pt);
+      
       const gridParams = { size: cityCfg.size, spacing: gridSpacing, originOffset: cityData.originOffset };
-      const startGrid = worldToGrid(localGameState.player.position.x, localGameState.player.position.z, gridParams);
       const goalGrid = worldToGrid(pt.x, pt.z, gridParams);
-      const nodes = aStarGrid(startGrid, goalGrid, gridParams);
-      if (nodes.length) {
-        setPlannedPath(nodes);
-        updatePathLine();
+      
+      // Check if clicking on same position (within tolerance)
+      const tolerance = 0.5;
+      const isSamePosition = lastClickPosition && 
+        Math.abs(pt.x - lastClickPosition.x) < tolerance && 
+        Math.abs(pt.z - lastClickPosition.z) < tolerance;
+      
+      if (isSamePosition && localGameState.path.active && !localGameState.path.traversing) {
+        // Second click on same position - start driving
+        localGameState.path.traversing = true;
+        localGameState.path.currentIndex = 0;
+        lastClickPosition = null; // Reset for next path
+      } else {
+        // First click or different position - build/rebuild path
+        const startGrid = worldToGrid(localGameState.player.position.x, localGameState.player.position.z, gridParams);
+        const nodes = aStarGrid(startGrid, goalGrid, gridParams);
+        if (nodes.length) {
+          setPlannedPath(nodes);
+          updatePathLine();
+          lastClickPosition = { x: pt.x, z: pt.z };
+        }
       }
     }
     renderer.domElement.addEventListener('click', onClick);
@@ -269,7 +325,12 @@ function App() {
               localGameState.path.currentIndex++;
             }
         } else {
+          // Arrived at destination - clear path
           localGameState.path.traversing = false;
+          localGameState.path.active = false;
+          localGameState.path.nodes = [];
+          localGameState.path.currentIndex = 0;
+          updatePathLine();
         }
       }
       
@@ -304,6 +365,11 @@ function App() {
       debugInfo.timestamp = Date.now();
       // Pulse center marker
       if (centerMarker) centerMarker.scale.setScalar(1 + 0.3 * Math.sin(t * 2));
+      
+      // Pulse destination sphere
+      if (destinationSphere && !localGameState.path.traversing) {
+        destinationSphere.scale.setScalar(1 + 0.2 * Math.sin(t * 3));
+      }
 
       renderer.render(scene, camera);
       frameId = requestAnimationFrame(animate);
