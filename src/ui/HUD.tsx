@@ -7,17 +7,20 @@ interface HUDState {
   distance: number;
   passengers: number;
   rating: number;
+  activePassengers: number;
 }
 
 export const HUD: React.FC = () => {
-  const [data, setData] = useState<HUDState>({ dollars: 0, distance: 0, passengers: 0, rating: 0 });
+  const [data, setData] = useState<HUDState>({ dollars: 0, distance: 0, passengers: 0, rating: 0, activePassengers: 0 });
   useEffect(() => {
     const unsub = subscribe((s: GameState) => {
+      const active = s.runtime.activeRequests.filter(p => p.active && !p.pickedUp).length;
       setData({
         dollars: s.runtime.score,
         distance: s.runtime.distanceTraveled,
         passengers: s.runtime.passengersDelivered,
         rating: s.runtime.rating,
+        activePassengers: active,
       });
     });
     return () => { unsub(); };
@@ -50,6 +53,7 @@ export const HUD: React.FC = () => {
       <div>$ {data.dollars.toFixed(0)}</div>
       <div>Distance {km.toFixed(2)} km</div>
       <div>Passengers {data.passengers}</div>
+      <div>Active: {data.activePassengers}/2</div>
       <div>Rating {data.rating.toFixed(1)}</div>
       <div style={{ fontWeight: 600, marginTop: 6 }}>Debug <button onClick={doCopy} style={{ marginLeft: 6, fontSize: 11, padding: '2px 6px', cursor:'pointer' }}>Copy</button></div>
       <div>Cam ({dbg.cam.x.toFixed(1)}, {dbg.cam.y.toFixed(1)}, {dbg.cam.z.toFixed(1)})</div>

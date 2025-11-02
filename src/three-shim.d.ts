@@ -58,6 +58,7 @@ declare module 'three' {
     position: Vector3;
     rotation: Euler;
     children: any[];
+    userData: any;
     add(object: any): void;
   }
   
@@ -97,7 +98,7 @@ declare module 'three' {
   }
   
   export class MeshBasicMaterial extends Material {
-    constructor(params?: { color?: number; transparent?: boolean; opacity?: number });
+    constructor(params?: { color?: number; transparent?: boolean; opacity?: number; wireframe?: boolean });
   }
   
   export class MeshStandardMaterial extends Material {
@@ -107,6 +108,8 @@ declare module 'three' {
       metalness?: number;
       transparent?: boolean;
       opacity?: number;
+      emissive?: number;
+      emissiveIntensity?: number;
     });
   }
   
@@ -171,4 +174,28 @@ declare module 'three' {
     getDelta(): number;
     elapsedTime: number;
   }
+  
+  export class Points {
+    rotation: Euler;
+    material: PointsMaterial;
+    constructor(geometry: BufferGeometry, material: PointsMaterial);
+  }
+  
+  export class PointsMaterial extends Material {
+    opacity: number;
+    constructor(params?: {
+      color?: number;
+      size?: number;
+      transparent?: boolean;
+      opacity?: number;
+      blending?: any;
+    });
+  }
+  
+  export class Matrix4 {
+    constructor();
+    multiplyMatrices(a: Matrix4, b: Matrix4): Matrix4;
+  }
+  
+  export const AdditiveBlending: number;
 }

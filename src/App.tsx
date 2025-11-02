@@ -13,6 +13,8 @@ import { createPathVisualizer } from './rendering/pathVisualizer';
 import { createDebugRenderer } from './rendering/debugRenderer';
 import { initializeWorld } from './world/worldInitializer';
 import { createClickHandler } from './input/clickHandler';
+import { updatePassengerSpawns } from './systems/passengerSpawnSystem';
+import { checkPickup, updatePassengerAnimations } from './systems/pickupSystem';
 
 function createInitialGameState(): GameState {
   return {
@@ -102,6 +104,7 @@ function App() {
     // Game loop
     let frameId: number;
     const clock = new THREE.Clock();
+    let initialized = false;
     
     const animate = () => {
       const dt = clock.getDelta();
@@ -112,6 +115,18 @@ function App() {
 
       // Input system
       gameState.player = inputSystem(gameState.player);
+      
+      // Passenger spawn management - spawn initially and when needed
+      updatePassengerSpawns(scene, cityData, gridSpacing, camera, { x: gameState.player.position.x, z: gameState.player.position.z });
+      
+      // Pickup detection
+      checkPickup(
+        { x: gameState.player.position.x, z: gameState.player.position.z },
+        scene
+      );
+      
+      // Animate passenger sparkles
+      updatePassengerAnimations(dt);
 
       // Movement or path traversal
       // Scale distance: convert game units to real-world meters

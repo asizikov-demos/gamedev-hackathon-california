@@ -14,6 +14,9 @@ export interface PassengerRequest {
   dropoff: { x: number; z: number };
   reward: number;
   active: boolean; // false once completed or expired
+  pickedUp: boolean;
+  mesh?: any; // THREE.Object3D reference
+  pathLine?: any; // THREE.Line for path visualization
 }
 
 export interface CityConfig {
