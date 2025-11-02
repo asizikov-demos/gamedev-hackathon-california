@@ -53,9 +53,7 @@ function createPathVisualization(
   path: Array<{ x: number; z: number }>,
   color: number
 ): THREE.Line | null {
-  console.log('[PATH VIZ] Creating path with', path.length, 'nodes');
   if (path.length < 2) {
-    console.log('[PATH VIZ] Not enough nodes, skipping');
     return null;
   }
   
@@ -77,8 +75,6 @@ function createPathVisualization(
   
   const line = new THREE.Line(geom, material);
   scene.add(line);
-  console.log('[PATH VIZ] ✅ Created RED path line, added to scene');
-  console.log('[PATH VIZ] Path from', path[0], 'to', path[path.length - 1]);
   return line;
 }
 
@@ -90,7 +86,6 @@ export function spawnPassenger(
   playerPos?: { x: number; z: number }
 ): PassengerRequest | null {
   const crossroads = getCrossroadPositions(cityData, gridSpacing);
-  console.log('[PASSENGER] Total crossroads:', crossroads.length);
   
   // If player position provided, spawn near player
   let pickup: { x: number; z: number };
@@ -102,23 +97,16 @@ export function spawnPassenger(
       x: playerPos.x + Math.cos(angle) * distance,
       z: playerPos.z + Math.sin(angle) * distance
     };
-    console.log('[PASSENGER] Spawning near player at:', pickup, 'Player at:', playerPos);
   } else {
     const bounds = getCameraViewportBounds(camera);
-    console.log('[PASSENGER] Camera bounds:', bounds);
-    console.log('[PASSENGER] Camera position:', camera.position);
-    
     const visibleCrossroads = filterVisibleCrossroads(crossroads, bounds);
-    console.log('[PASSENGER] Visible crossroads:', visibleCrossroads.length);
     
     if (visibleCrossroads.length < 2) {
-      console.log('[PASSENGER] Not enough visible crossroads to spawn');
       return null;
     }
     
     const pickupIndex = Math.floor(Math.random() * visibleCrossroads.length);
     pickup = visibleCrossroads[pickupIndex];
-    console.log('[PASSENGER] Pickup location:', pickup);
   }
   
   let dropoffIndex = Math.floor(Math.random() * crossroads.length);
@@ -146,29 +134,8 @@ export function spawnPassenger(
     mesh: passengerMesh
   };
   
-  // Create path from player to passenger
-  if (playerPos) {
-    const gridParams: GridParams = {
-      size: Math.floor(cityData.totalSpan / gridSpacing),
-      spacing: gridSpacing,
-      originOffset: cityData.originOffset
-    };
-    
-    const startGrid = worldToGrid(playerPos.x, playerPos.z, gridParams);
-    const goalGrid = worldToGrid(pickup.x, pickup.z, gridParams);
-    
-    console.log('[PASSENGER] Computing path from', startGrid, 'to', goalGrid);
-    const pathNodes = aStarGrid(startGrid, goalGrid, gridParams);
-    console.log('[PASSENGER] Path found with', pathNodes.length, 'nodes');
-    
-    if (pathNodes.length > 0) {
-      // Create red path visualization
-      const pathLine = createPathVisualization(scene, pathNodes, 0xff0000);
-      passenger.pathLine = pathLine;
-    }
-  }
+
   
-  console.log('[PASSENGER] ✅ Spawned passenger:', passenger.id, 'at', pickup);
   return passenger;
 }
 
@@ -180,17 +147,13 @@ export function updatePassengerSpawns(
   playerPos?: { x: number; z: number }
 ) {
   const activePassengers = gameState.runtime.activeRequests.filter(p => p.active && !p.pickedUp);
-  console.log('[PASSENGER] Active passengers:', activePassengers.length, '/ MAX:', MAX_ACTIVE_PASSENGERS);
   
   while (activePassengers.length < MAX_ACTIVE_PASSENGERS) {
-    console.log('[PASSENGER] Attempting to spawn passenger...');
     const newPassenger = spawnPassenger(scene, cityData, gridSpacing, camera, playerPos);
     if (newPassenger) {
       gameState.runtime.activeRequests.push(newPassenger);
       activePassengers.push(newPassenger);
-      console.log('[PASSENGER] Successfully spawned and added to game state');
     } else {
-      console.log('[PASSENGER] Failed to spawn, breaking loop');
       break;
     }
   }

@@ -17,7 +17,6 @@ export function checkPickup(
     const distance = Math.sqrt(dx * dx + dz * dz);
     
     if (distance < PICKUP_RADIUS) {
-      console.log('[PICKUP] 🎉 Player picked up passenger!', passenger.id, 'distance:', distance.toFixed(2));
       handlePickup(passenger, scene);
       return passenger;
     }
@@ -27,12 +26,10 @@ export function checkPickup(
 }
 
 function handlePickup(passenger: PassengerRequest, scene: THREE.Scene) {
-  console.log('[PICKUP] Handling pickup for', passenger.id);
   passenger.pickedUp = true;
   
   if (passenger.mesh) {
     scene.remove(passenger.mesh);
-    console.log('[PICKUP] Removed mesh from scene');
     passenger.mesh = null;
   }
   
@@ -41,12 +38,10 @@ function handlePickup(passenger: PassengerRequest, scene: THREE.Scene) {
     passenger.pathLine.geometry.dispose();
     (passenger.pathLine.material as any).dispose();
     passenger.pathLine = null;
-    console.log('[PICKUP] Removed path line');
   }
   
   gameState.runtime.passengersDelivered += 1;
   gameState.runtime.score += passenger.reward;
-  console.log('[PICKUP] Updated score:', gameState.runtime.score, 'passengers:', gameState.runtime.passengersDelivered);
   
   emit();
 }

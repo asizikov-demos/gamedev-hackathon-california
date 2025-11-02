@@ -9,7 +9,7 @@ export function createPassengerModel(colorIndex?: number): THREE.Group {
     ? PASSENGER_COLORS[colorIndex % PASSENGER_COLORS.length]
     : PASSENGER_COLORS[Math.floor(Math.random() * PASSENGER_COLORS.length)];
   
-  console.log('[PASSENGER MODEL] Creating passenger with color:', color.toString(16));
+
   
   // Human-like body (cylinder) - make bigger and more visible
   // Use MeshBasicMaterial for testing (doesn't need lighting)
@@ -20,7 +20,6 @@ export function createPassengerModel(colorIndex?: number): THREE.Group {
   );
   body.position.y = 0.75;
   passenger.add(body);
-  console.log('[PASSENGER MODEL] Added body cylinder');
   
   // Pink sphere head - bigger
   const headMat = new THREE.MeshBasicMaterial({ color: 0xffb6c1 });
@@ -30,7 +29,6 @@ export function createPassengerModel(colorIndex?: number): THREE.Group {
   );
   head.position.y = 1.7;
   passenger.add(head);
-  console.log('[PASSENGER MODEL] Added head sphere');
   
   // Sparkles effect - bigger and more visible
   const sparklesGeometry = new THREE.BufferGeometry();
