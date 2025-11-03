@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { GeneratedCityData } from '../world/cityGeneration';
 import { gameState, PassengerRequest } from '../state/gameState';
 import { createPassengerModel } from '../world/passengerModel';
-import { aStarGrid, worldToGrid, GridParams } from '../path/pathfinding';
 
 const MAX_ACTIVE_PASSENGERS = 2;
 const REWARD_BASE = 50;
@@ -48,34 +47,22 @@ function filterVisibleCrossroads(
   );
 }
 
-function createPathVisualization(
-  scene: THREE.Scene,
-  path: Array<{ x: number; z: number }>,
-  color: number
-): THREE.Line | null {
-  if (path.length < 2) {
-    return null;
-  }
+function filterCrossroadsInRange(
+  crossroads: Array<{ x: number; z: number }>,
+  playerPos: { x: number; z: number },
+  minBlocks: number,
+  maxBlocks: number,
+  gridSpacing: number
+): Array<{ x: number; z: number }> {
+  const minDistance = minBlocks * gridSpacing;
+  const maxDistance = maxBlocks * gridSpacing;
   
-  const geom = new THREE.BufferGeometry();
-  const verts = new Float32Array(path.length * 3);
-  path.forEach((p, i) => {
-    verts[i * 3] = p.x;
-    verts[i * 3 + 1] = 0.5;
-    verts[i * 3 + 2] = p.z;
+  return crossroads.filter(pos => {
+    const dx = pos.x - playerPos.x;
+    const dz = pos.z - playerPos.z;
+    const distance = Math.sqrt(dx * dx + dz * dz);
+    return distance >= minDistance && distance <= maxDistance;
   });
-  geom.setAttribute('position', new THREE.BufferAttribute(verts, 3));
-  
-  const material = new THREE.LineBasicMaterial({ 
-    color,
-    linewidth: 3,
-    transparent: true,
-    opacity: 0.8
-  });
-  
-  const line = new THREE.Line(geom, material);
-  scene.add(line);
-  return line;
 }
 
 export function spawnPassenger(
@@ -87,16 +74,28 @@ export function spawnPassenger(
 ): PassengerRequest | null {
   const crossroads = getCrossroadPositions(cityData, gridSpacing);
   
-  // If player position provided, spawn near player
+  // Always spawn at crossroads, randomly within 3-5 blocks from player
   let pickup: { x: number; z: number };
   if (playerPos) {
-    // Spawn 2 blocks away (2 * gridSpacing)
-    const distance = gridSpacing * 2;
-    const angle = Math.random() * Math.PI * 2;
-    pickup = {
-      x: playerPos.x + Math.cos(angle) * distance,
-      z: playerPos.z + Math.sin(angle) * distance
-    };
+    // Filter crossroads within 3-5 blocks from player
+    const candidateCrossroads = filterCrossroadsInRange(crossroads, playerPos, 3, 5, gridSpacing);
+    
+    if (candidateCrossroads.length === 0) {
+      // Fallback: use any crossroad within viewport
+      const bounds = getCameraViewportBounds(camera);
+      const visibleCrossroads = filterVisibleCrossroads(crossroads, bounds);
+      
+      if (visibleCrossroads.length < 2) {
+        return null;
+      }
+      
+      const pickupIndex = Math.floor(Math.random() * visibleCrossroads.length);
+      pickup = visibleCrossroads[pickupIndex];
+    } else {
+      // Pick a random crossroad from candidates
+      const pickupIndex = Math.floor(Math.random() * candidateCrossroads.length);
+      pickup = candidateCrossroads[pickupIndex];
+    }
   } else {
     const bounds = getCameraViewportBounds(camera);
     const visibleCrossroads = filterVisibleCrossroads(crossroads, bounds);
@@ -121,7 +120,8 @@ export function spawnPassenger(
   const reward = REWARD_BASE + Math.floor(distance * REWARD_DISTANCE_MULTIPLIER);
   
   const passengerMesh = createPassengerModel(passengerCounter);
-  passengerMesh.position.set(pickup.x, 2, pickup.z);
+  passengerMesh.position.set(pickup.x, 0, pickup.z);
+  passengerMesh.scale.setScalar(0.5);
   scene.add(passengerMesh);
   
   const passenger: PassengerRequest = {

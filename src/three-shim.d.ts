@@ -57,6 +57,7 @@ declare module 'three' {
   export class Group {
     position: Vector3;
     rotation: Euler;
+    scale: Vector3;
     children: any[];
     userData: any;
     add(object: any): void;
